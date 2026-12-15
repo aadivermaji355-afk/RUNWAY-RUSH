@@ -1,0 +1,49 @@
+
+name: Build RUNWAY RUSH APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download Project ZIP
+        run: |
+          curl -fL "https://ais-dev-vxa2t4637tfhwou4zmleme-668432654951.asia-southeast1.run.app/runway-rush-android-project.zip" -o project.zip
+          mkdir project
+          unzip -q project.zip -d project
+
+      - name: Build Android APK
+        run: |
+          PROJECT_DIR="$(dirname "$(find project -name package.json -not -path '*/node_modules/*' -print -quit)")"
+          cd "$PROJECT_DIR"
+          npm install
+          npm run build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          find . -name app-debug.apk -exec cp {} "$GITHUB_WORKSPACE/RUNWAY-RUSH.apk" \;
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RUNWAY-RUSH-APK
+          path: RUNWAY-RUSH.apk
+          
